@@ -6,3 +6,6 @@
 3. В booknest-web: npm install, скопируйте .env.example в .env при необходимости, npm run dev. Vite проксирует API.
 4. Тесты: npm run lint, npm run build, npm test; в backend: ruff check ., python -m pytest -q. Для PostgreSQL-тестов используйте отдельную пустую тестовую БД и миграции; не рабочую базу.
 Схема: db/README.md. API: /docs на сервере FastAPI. Без DATABASE_URL остаётся учебный каталог в памяти, полный сценарий требует PostgreSQL.
+
+## Запуск в Docker
+Скопируйте .env.example в .env, замените секреты, выполните `docker compose up -d --build`. Откройте http://localhost:8080. POSTGRES_USER/POSTGRES_DB — имя пользователя и базы; POSTGRES_PASSWORD и DATABASE_URL — согласованные данные подключения; SECRET_KEY — отдельный случайный ключ JWT; CORS_ORIGINS — разрешённые origins; WEB_BIND/WEB_PORT — адрес и порт публикации; DEMO_* — необязательные учебные аккаунты. Не публикуйте .env. Остановка: docker compose down (без -v для сохранения данных).
