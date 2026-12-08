@@ -7,11 +7,23 @@ from app.config import API_PREFIX, CORS_ORIGINS
 from app.repositories.memory import Store
 from app.routers import authors, books
 from app.schemas import Health
+from app.database import settings, get_db
+from app.core.deps import get_store
+from app.repositories.postgres import PostgresStore
+from app.routers import loans
+from typing import Annotated
+from fastapi import Depends
+from sqlalchemy.orm import Session
 
 
-def create_app() -> FastAPI:
+def create_app(use_database: bool = False) -> FastAPI:
     app = FastAPI(title="BookNest API", version="1.0.0", description="REST API каталога книг")
     app.state.store = Store()
+    if use_database:
+        def db_store(db: Annotated[Session, Depends(get_db)]) -> PostgresStore:
+            return PostgresStore(db)
+        app.dependency_overrides[get_store] = db_store
+        app.include_router(loans.router,prefix=API_PREFIX)
     app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["GET","POST","PATCH","DELETE"], allow_headers=["Content-Type","Authorization"])
 
     @app.middleware("http")
@@ -30,4 +42,4 @@ def create_app() -> FastAPI:
     return app
 
 
-app = create_app()
+app = create_app(bool(settings().database_url))

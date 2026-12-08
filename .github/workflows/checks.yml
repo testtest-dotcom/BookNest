@@ -71,3 +71,31 @@ jobs:
         with:
           name: database-evidence
           path: '*.log'
+  orm:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: booknest
+          POSTGRES_PASSWORD: ci_only
+          POSTGRES_DB: booknest_orm
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U booknest -d booknest_orm"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://booknest:ci_only@localhost:5432/booknest_orm
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: alembic upgrade head
+      - run: alembic downgrade -1
+      - run: alembic upgrade head
+      - run: python -m pytest -q tests/test_postgres.py
