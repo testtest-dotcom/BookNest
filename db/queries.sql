@@ -17,7 +17,7 @@ SELECT a.name,round(avg(b.rating),2) FROM authors a JOIN books b ON b.author_id=
 -- 9. Профили пользователей
 SELECT u.email,p.full_name FROM users u JOIN profiles p ON p.user_id=u.id;
 -- 10. Возвраты по месяцам
-SELECT date_trunc('month',returned_at) month,count(*) FROM loans WHERE returned_at IS NOT NULL GROUP BY 1 ORDER BY 1;
+SELECT date_trunc('month',returned_at) AS return_month,count(*) FROM loans WHERE returned_at IS NOT NULL GROUP BY 1 ORDER BY 1;
 -- 11. Популярные книги
 SELECT b.title,count(l.id) total FROM books b JOIN loans l ON l.book_id=b.id GROUP BY b.id ORDER BY total DESC,b.id LIMIT 5;
 -- 12. Книги без выдач
