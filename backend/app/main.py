@@ -1,4 +1,6 @@
 import logging
+from uuid import uuid4
+from app.core.errors import install_errors
 from time import perf_counter
 from collections.abc import Awaitable, Callable
 from fastapi import FastAPI, Request, Response
@@ -19,6 +21,7 @@ from sqlalchemy.orm import Session
 
 def create_app(use_database: bool = False, secure: bool = False) -> FastAPI:
     app = FastAPI(title="BookNest API", version="1.0.0", description="REST API каталога книг")
+    install_errors(app)
     app.state.store = Store()
     if use_database:
         def db_store(db: Annotated[Session, Depends(get_db)]) -> PostgresStore:
@@ -32,8 +35,10 @@ def create_app(use_database: bool = False, secure: bool = False) -> FastAPI:
     @app.middleware("http")
     async def log_request(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
         start = perf_counter()
+        request.state.request_id = str(uuid4())
         response = await call_next(request)
-        logging.getLogger("uvicorn").info("%s %s %s %.2f ms", request.method, request.url.path, response.status_code, (perf_counter()-start)*1000)
+        response.headers["X-Request-ID"] = request.state.request_id
+        logging.getLogger("uvicorn").info("%s %s %s %s %.2f ms", request.state.request_id, request.method, request.url.path, response.status_code, (perf_counter()-start)*1000)
         return response
 
     @app.get("/health", response_model=Health, status_code=200)

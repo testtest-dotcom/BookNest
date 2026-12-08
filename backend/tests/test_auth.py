@@ -3,7 +3,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 from app.main import create_app
-from app.database import session_factory
+from app.database import session_factory, settings
 from app.models import User
 from app.core.security import hash_password
 
@@ -12,6 +12,7 @@ pytestmark=pytest.mark.skipif(not os.getenv("DATABASE_URL"),reason="PostgreSQL r
 
 def test_roles_and_ownership(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SECRET_KEY","x"*48)
+    settings.cache_clear()
     suffix=uuid4().hex
     password="Testpass123"
     with session_factory()() as db:

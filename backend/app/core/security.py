@@ -1,4 +1,4 @@
-import os
+from app.database import settings
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 import jwt
@@ -10,7 +10,7 @@ TokenType=Literal["access","refresh"]
 
 
 def secret() -> str:
-    value=os.environ.get("SECRET_KEY","")
+    value=settings().secret_key
     if len(value)<32:
         raise RuntimeError("SECRET_KEY must contain at least 32 characters")
     return value
