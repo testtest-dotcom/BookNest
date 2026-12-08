@@ -2,7 +2,7 @@
 set -eu
 : "${DATABASE_URL:?DATABASE_URL required}"
 : "${SECRET_KEY:?SECRET_KEY required}"
-: "${CORS_ORIGINS:?CORS_ORIGINS required}"
+export CORS_ORIGINS="${CORS_ORIGINS:-${RENDER_EXTERNAL_URL:-http://localhost:10000}}"
 # Render supplies postgres:// or postgresql://; SQLAlchemy uses psycopg 3.
 case "$DATABASE_URL" in
  postgres://*) DATABASE_URL="postgresql+psycopg://${DATABASE_URL#postgres://}" ;;
