@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
@@ -77,3 +78,18 @@ class AuthorPage(BaseModel):
 
 class Health(BaseModel):
     status: str
+
+
+class LoanCreate(BaseModel):
+    book_id: int = Field(gt=0)
+    user_id: int = Field(gt=0)
+    days: int = Field(ge=1,le=30,default=14)
+
+
+class LoanRead(BaseModel):
+    id: int
+    book_id: int
+    user_id: int
+    issued_at: date
+    due_at: date
+    returned_at: date | None
