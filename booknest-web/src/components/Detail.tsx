@@ -1,13 +1,10 @@
 import {useEffect,useState} from 'react';
-import {getBook} from '../api/books';
-import {errorMessage} from '../api/client';
-import type {BookDetail,LoadState} from '../types';
-import {Badge,Button,Cover,EmptyState,ErrorBox,Spinner} from './Common';
-interface DetailProps{id:string}
-export function Detail({id}:DetailProps){
- const [state,setState]=useState<LoadState<BookDetail>>({kind:'loading'});
- const [attempt,setAttempt]=useState(0);
- useEffect(()=>{const c=new AbortController();getBook(id,c.signal).then(data=>{if(!c.signal.aborted)setState({kind:'success',data})}).catch((e:unknown)=>{if(!c.signal.aborted)setState({kind:'error',message:errorMessage(e)})});return()=>c.abort()},[id,attempt]);
- return <main className="page"><a href="/">← Каталог</a>{state.kind==='loading'?<Spinner text="Загружаем книгу…"/>:state.kind==='error'?<ErrorBox message={state.message} onRetry={()=>{setState({kind:'loading'});setAttempt(n=>n+1)}}/>:state.kind==='empty'?<EmptyState text="Книга не найдена"/>:<article><h1>{state.data.title}</h1><Cover src={state.data.cover} title={state.data.title}/><p>{state.data.author} · {state.data.year}</p><Badge>{state.data.genre}</Badge><p>{state.data.description}</p></article>}</main>
+import {useSearchParams} from 'react-router-dom';
+import {backend,json,errorMessage} from '../api/client';
+import {Button,EmptyState,ErrorBox,Spinner} from './Common';
+interface Loan{id:number;book_id:number;user_id:number;issued_at:string;due_at:string;returned_at:string|null}
+export function LoanForm(){const [params]=useSearchParams();const [items,setItems]=useState<Loan[]|null>(null),[error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[attempt,setAttempt]=useState(0);
+ useEffect(()=>{const c=new AbortController();backend<Loan[]>('/loans',{signal:c.signal}).then(x=>{if(!c.signal.aborted)setItems(x)}).catch(e=>{if(!c.signal.aborted)setError(errorMessage(e))});return()=>c.abort()},[attempt]);
+ async function update(action:()=>Promise<Loan>){setBusy(true);setMessage('');try{await action();setAttempt(n=>n+1);setMessage('Операция выполнена')}catch(e){setMessage(errorMessage(e))}finally{setBusy(false)}}
+ return <section><h1>Выдача и возврат</h1><form onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);void update(()=>backend<Loan>('/loans',json('POST',{book_id:Number(data.get('book')),days:Number(data.get('days'))})))}}><label htmlFor="book">ID книги</label><input id="book" name="book" type="number" min="1" defaultValue={params.get('book')||''} required/><label htmlFor="days">Срок, дней</label><input id="days" name="days" type="number" min="1" max="30" defaultValue="14" required/><Button disabled={busy} type="submit">Взять книгу</Button></form><p role="status">{message}</p><h2>Выдачи</h2>{error?<ErrorBox message={error} onRetry={()=>{setError('');setAttempt(n=>n+1)}}/>:items===null?<Spinner text="Загружаем выдачи…"/>:items.length===0?<EmptyState text="Нет выдач"/>:<ul>{items.map(l=><li key={l.id}>Книга №{l.book_id}, до {l.due_at} — {l.returned_at?'Возвращена':<Button disabled={busy} onClick={()=>void update(()=>backend<Loan>('/loans/'+l.id+'/return',{method:'PATCH'}))}>Вернуть</Button>}</li>)}</ul>}</section>
 }
-export function LoanForm(){const [message,setMessage]=useState('');return <main className="page"><h1>Заявка на выдачу</h1><form onSubmit={e=>{e.preventDefault();setMessage('Заявка принята локально.')}}><label htmlFor="reader">Имя</label><input id="reader" required/><label htmlFor="email">Почта</label><input id="email" type="email" required/><label htmlFor="book">Книга</label><input id="book" required/><label htmlFor="days">Срок, дней</label><input id="days" type="number" min="1" max="30" required/><Button type="submit">Отправить заявку</Button><p role="status">{message}</p></form></main>}
