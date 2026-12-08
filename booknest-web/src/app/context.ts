@@ -1,5 +1,6 @@
 import {createContext,useContext} from 'react';
-export interface AuthValue {user:string|null;signIn:(name:string)=>void;signOut:()=>void}
+import type {User} from '../api/client';
+export interface AuthValue {user:User|null;signIn:(email:string,password:string)=>Promise<void>;signOut:()=>void}
 export interface ThemeValue {theme:'system'|'light'|'dark';setTheme:(theme:ThemeValue['theme'])=>void}
 export const AuthContext=createContext<AuthValue|null>(null);
 export const ThemeContext=createContext<ThemeValue|null>(null);

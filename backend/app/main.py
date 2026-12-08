@@ -10,20 +10,23 @@ from app.schemas import Health
 from app.database import settings, get_db
 from app.core.deps import get_store
 from app.repositories.postgres import PostgresStore
-from app.routers import loans
+from app.routers import loans, auth, secure_loans
+from app.core.auth import catalog_guard
 from typing import Annotated
 from fastapi import Depends
 from sqlalchemy.orm import Session
 
 
-def create_app(use_database: bool = False) -> FastAPI:
+def create_app(use_database: bool = False, secure: bool = False) -> FastAPI:
     app = FastAPI(title="BookNest API", version="1.0.0", description="REST API каталога книг")
     app.state.store = Store()
     if use_database:
         def db_store(db: Annotated[Session, Depends(get_db)]) -> PostgresStore:
             return PostgresStore(db)
         app.dependency_overrides[get_store] = db_store
-        app.include_router(loans.router,prefix=API_PREFIX)
+        app.include_router(secure_loans.router if secure else loans.router,prefix=API_PREFIX)
+        if secure:
+            app.include_router(auth.router,prefix=API_PREFIX)
     app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["GET","POST","PATCH","DELETE"], allow_headers=["Content-Type","Authorization"])
 
     @app.middleware("http")
@@ -37,9 +40,10 @@ def create_app(use_database: bool = False) -> FastAPI:
     def health() -> Health:
         return Health(status="ok")
 
-    app.include_router(books.router, prefix=API_PREFIX)
-    app.include_router(authors.router, prefix=API_PREFIX)
+    guards = [Depends(catalog_guard)] if secure else []
+    app.include_router(books.router, prefix=API_PREFIX, dependencies=guards)
+    app.include_router(authors.router, prefix=API_PREFIX, dependencies=guards)
     return app
 
 
-app = create_app(bool(settings().database_url))
+app = create_app(bool(settings().database_url), secure=True)
