@@ -1,3 +1,4 @@
+import {Link,NavLink} from 'react-router-dom';
 import type {Book,Filters,Genre,Sort} from '../types';
 import {Badge,Button,Cover,EmptyState} from './Common';
 interface FiltersPanelProps{filters:Filters;onChange:(f:Filters)=>void;onReset:()=>void}
@@ -9,7 +10,7 @@ export function FiltersPanel({filters,onChange,onReset}:FiltersPanelProps){
  <label><input type="checkbox" checked={filters.available} onChange={e=>onChange({...filters,available:e.target.checked})}/> Только доступные онлайн</label><Button onClick={onReset}>Сбросить</Button></form></aside>
 }
 interface CardProps{book:Book;wished:boolean;onToggle:(b:Book)=>void}
-export function BookCard({book,wished,onToggle}:CardProps){return <article className="book-card"><figure><Cover src={book.cover} title={book.title}/></figure><h3>{book.title}</h3><p>{book.author}</p><p>{book.year??'Не указан'} · {book.rating?.toFixed(1)??'Без рейтинга'}</p><Badge>{book.genre}</Badge><Badge>{book.available?'Доступна онлайн':'Нет открытого доступа'}</Badge><a href={'?book='+encodeURIComponent(book.id)}>Подробнее</a><Button onClick={()=>onToggle(book)}>{wished?'Убрать из списка':'Хочу прочитать'}</Button></article>}
+export function BookCard({book,wished,onToggle}:CardProps){return <article className="book-card"><figure><Cover src={book.cover} title={book.title}/></figure><h3>{book.title}</h3><p>{book.author}</p><p>{book.year??'Не указан'} · {book.rating?.toFixed(1)??'Без рейтинга'}</p><Badge>{book.genre}</Badge><Badge>{book.available?'Доступна онлайн':'Нет открытого доступа'}</Badge><Link to={'/books/'+encodeURIComponent(book.id.replace('/works/',''))}>Подробнее</Link><Button onClick={()=>onToggle(book)}>{wished?'Убрать из списка':'Хочу прочитать'}</Button></article>}
 interface ListProps{items:Book[];wishes:Book[];onToggle:(b:Book)=>void}
 export function BookList({items,wishes,onToggle}:ListProps){return <div className="book-grid">{items.map(book=><BookCard key={book.id} book={book} wished={wishes.some(b=>b.id===book.id)} onToggle={onToggle}/>)}</div>}
 interface WishProps{items:Book[];onToggle:(b:Book)=>void}
@@ -17,5 +18,5 @@ export function Wishlist({items,onToggle}:WishProps){return <section id="wishlis
 interface PaginationProps{page:number;total:number;onPage:(p:number)=>void}
 export function Pagination({page,total,onPage}:PaginationProps){return <nav aria-label="Страницы каталога"><Button disabled={page<=1} onClick={()=>onPage(page-1)}>Назад</Button> Страница {page} из {total} <Button disabled={page>=total} onClick={()=>onPage(page+1)}>Вперёд</Button></nav>}
 interface HeaderProps{count:number}
-export function Header({count}:HeaderProps){return <header className="site-header"><a className="brand" href="/">BookNest</a><nav><a href="/">Каталог</a><a href="/?loan=1">Выдача</a><a href="/#wishlist">Мой список {count}</a></nav></header>}
+export function Header({count}:HeaderProps){return <header className="site-header"><Link className="brand" to="/books">BookNest</Link><nav><NavLink to="/books" end>Каталог</NavLink><NavLink to="/books/new">Добавить книгу</NavLink><NavLink to="/wishlist">Мой список {count}</NavLink><NavLink to="/login">Вход</NavLink><NavLink to="/loan">Выдача</NavLink></nav></header>}
 export function Footer(){return <footer className="site-footer">BookNest · Учебный проект · 2026</footer>}

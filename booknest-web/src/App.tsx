@@ -1,21 +1,31 @@
-import {useEffect,useState} from 'react';
-import type {Book,Filters} from './types';
+import {useEffect,useMemo,useState} from 'react';
+import {BrowserRouter,Link,Navigate,Outlet,Route,Routes,useSearchParams} from 'react-router-dom';
+import type {Book,Filters,Genre,Sort} from './types';
 import {PAGE_SIZE} from './api/books';
-import {defaults,loadWishlist,read,write} from './lib/storage';
+import {defaults,loadWishlist,write} from './lib/storage';
 import {BookList,FiltersPanel,Header,Footer,Pagination,Wishlist} from './components/Catalog';
 import {EmptyState,ErrorBox,Spinner} from './components/Common';
-import {Detail,LoanForm} from './components/Detail';
+import {LoanForm} from './components/Detail';
 import {useBooks} from './hooks/useBooks';
-import {useTheme} from './app/context';
+import {useAuth,useTheme} from './app/context';
+import {BookPage,FormPage,LoginPage,NotFound} from './pages/BookPages';
+import {listDrafts} from './api/mockBooks';
+interface WishesProps{wishes:Book[];toggle:(b:Book)=>void}
+function Layout({wishes}:WishesProps){const {theme,setTheme}=useTheme();return <><Header count={wishes.length}/><main className="page"><label htmlFor="theme">Тема </label><select id="theme" value={theme} onChange={e=>setTheme(e.target.value as typeof theme)}><option value="system">Системная</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select><Outlet/></main><Footer/></>}
+function RequireAuth(){return useAuth().user?<Outlet/>:<Navigate to="/login" replace/>}
+function CatalogPage({wishes,toggle}:WishesProps){
+ const [params,setParams]=useSearchParams();
+ const query=params.get('q')??defaults.query,genre=params.get('genre')??'',sort=params.get('sort')??'title',available=params.get('available')==='1';
+ const page=Math.max(1,parseInt(params.get('page')??'1',10)||1);
+ const filters=useMemo<Filters>(()=>({query,genre:genre as Genre,sort:sort as Sort,available}),[query,genre,sort,available]);
+ const {state,retry}=useBooks(filters,page);
+ function change(f:Filters,p=1){setParams({q:f.query,genre:f.genre,sort:f.sort,available:f.available?'1':'0',page:String(p)})}
+ return <><h1>Каталог книг</h1><div className="catalog-layout"><FiltersPanel filters={filters} onChange={change} onReset={()=>change(defaults)}/><section><h2>Все книги</h2>{state.kind==='loading'?<Spinner text="Загружаем книги…"/>:state.kind==='error'?<ErrorBox message={state.message} onRetry={retry}/>:state.kind==='empty'?<EmptyState text="Ничего не найдено"/>:<><p>Найдено: {state.data.total}</p><BookList items={state.data.items} wishes={wishes} onToggle={toggle}/><Pagination page={page} total={Math.max(1,Math.ceil(state.data.total/PAGE_SIZE))} onPage={p=>change(filters,p)}/></>}<h2>Локальные записи</h2><ul>{listDrafts().map(b=><li key={b.id}><Link to={'/books/'+b.id}>{b.title}</Link></li>)}</ul></section></div></>
+}
 export default function App(){
- const [filters,setFilters]=useState<Filters>(()=>({...defaults,...read<Partial<Filters>>('booknest-react-filters',{})}));
- const [page,setPage]=useState(1),[wishes,setWishes]=useState<Book[]>(loadWishlist);
- const params=new URLSearchParams(window.location.search),bookId=params.get('book'),loan=params.has('loan');
- const {state,retry}=useBooks(filters,page,!bookId&&!loan);
- const {theme,setTheme}=useTheme();
+ const [wishes,setWishes]=useState<Book[]>(loadWishlist);
  useEffect(()=>write('booknest-react-wish',wishes),[wishes]);
- useEffect(()=>write('booknest-react-filters',filters),[filters]);
- function change(next:Filters){setPage(1);setFilters(next)}
  function toggle(book:Book){setWishes(old=>old.some(b=>b.id===book.id)?old.filter(b=>b.id!==book.id):[...old,book])}
- return <><Header count={wishes.length}/><div className="page"><label htmlFor="theme">Тема </label><select id="theme" value={theme} onChange={e=>setTheme(e.target.value as typeof theme)}><option value="system">Системная</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select></div>{bookId?<Detail id={bookId}/>:loan?<LoanForm/>:<main className="page"><h1>Каталог книг</h1><p>Откройте новую книгу и сохраните интересные произведения.</p><div className="catalog-layout"><FiltersPanel filters={filters} onChange={change} onReset={()=>change({...defaults})}/><section><h2>Все книги</h2>{state.kind==='loading'?<Spinner text="Загружаем книги…"/>:state.kind==='error'?<ErrorBox message={state.message} onRetry={retry}/>:state.kind==='empty'?<EmptyState text="Ничего не найдено. Попробуйте другой запрос."/>:<><p role="status">Найдено: {state.data.total}</p><BookList items={state.data.items} wishes={wishes} onToggle={toggle}/><Pagination page={page} total={Math.max(1,Math.ceil(state.data.total/PAGE_SIZE))} onPage={setPage}/></>}<Wishlist items={wishes} onToggle={toggle}/></section></div></main>}<Footer/></>
+ const props={wishes,toggle};
+ return <BrowserRouter><Routes><Route element={<Layout {...props}/>}><Route index element={<Navigate to="/books" replace/>}/><Route path="books" element={<CatalogPage {...props}/>}/><Route path="books/new" element={<FormPage/>}/><Route path="books/:bookId" element={<BookPage/>}/><Route path="books/:bookId/edit" element={<FormPage/>}/><Route path="login" element={<LoginPage/>}/><Route path="loan" element={<LoanForm/>}/><Route element={<RequireAuth/>}><Route path="wishlist" element={<Wishlist items={wishes} onToggle={toggle}/>}/></Route><Route path="*" element={<NotFound/>}/></Route></Routes></BrowserRouter>
 }
