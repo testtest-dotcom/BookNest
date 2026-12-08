@@ -98,4 +98,4 @@ jobs:
       - run: alembic upgrade head
       - run: alembic downgrade -1
       - run: alembic upgrade head
-      - run: python -m pytest -q tests/test_postgres.py
+      - run: python -m pytest -q tests/test_postgres.py tests/test_auth.py

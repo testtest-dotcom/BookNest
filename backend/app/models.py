@@ -46,6 +46,7 @@ class User(Base):
     id: Mapped[int] = mapped_column(Identity(), primary_key=True)
     email: Mapped[str] = mapped_column(String(254), CheckConstraint("position('@' in email)>1"), unique=True)
     password_hash: Mapped[str] = mapped_column(Text)
+    active: Mapped[bool] = mapped_column(server_default=text("true"))
     role: Mapped[str] = mapped_column(String(20), CheckConstraint("role IN ('member','librarian')"), server_default="member")
 
 

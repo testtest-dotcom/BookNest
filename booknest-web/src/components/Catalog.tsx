@@ -1,3 +1,4 @@
+import {useAuth} from '../app/context';
 import {Link,NavLink} from 'react-router-dom';
 import type {Book,Filters,Genre,Sort} from '../types';
 import {Badge,Button,Cover,EmptyState} from './Common';
@@ -18,5 +19,5 @@ export function Wishlist({items,onToggle}:WishProps){return <section id="wishlis
 interface PaginationProps{page:number;total:number;onPage:(p:number)=>void}
 export function Pagination({page,total,onPage}:PaginationProps){return <nav aria-label="Страницы каталога"><Button disabled={page<=1} onClick={()=>onPage(page-1)}>Назад</Button> Страница {page} из {total} <Button disabled={page>=total} onClick={()=>onPage(page+1)}>Вперёд</Button></nav>}
 interface HeaderProps{count:number}
-export function Header({count}:HeaderProps){return <header className="site-header"><Link className="brand" to="/books">BookNest</Link><nav><NavLink to="/books" end>Каталог</NavLink><NavLink to="/books/new">Добавить книгу</NavLink><NavLink to="/wishlist">Мой список {count}</NavLink><NavLink to="/login">Вход</NavLink><NavLink to="/loan">Выдача</NavLink></nav></header>}
+export function Header({count}:HeaderProps){const {user}=useAuth();return <header className="site-header"><Link className="brand" to="/books">BookNest</Link><nav><NavLink to="/books" end>Каталог</NavLink>{user?.role==='librarian'&&<NavLink to="/books/new">Добавить книгу</NavLink>}<NavLink to="/wishlist">Мой список {count}</NavLink><NavLink to="/login">Вход</NavLink><NavLink to="/loan">Выдача</NavLink></nav></header>}
 export function Footer(){return <footer className="site-footer">BookNest · Учебный проект · 2026</footer>}
