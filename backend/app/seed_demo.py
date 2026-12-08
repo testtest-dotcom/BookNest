@@ -17,7 +17,9 @@ def seed() -> None:
         ]:
             author=db.scalar(select(Author).where(Author.name==name))
             if author is None:
-                author=Author(name=name);db.add(author);db.commit()
+                author=Author(name=name)
+                db.add(author)
+                db.commit()
             if not store.list_books(title,None,False,"title",1,1)[1]:
                 store.create_book(BookCreate(title=title,author_id=author.id,isbn=isbn,genre=genre,year=year,copies=2))
         for role in ("member","librarian"):
