@@ -120,6 +120,8 @@ jobs:
           docker compose down
           docker compose up -d --wait
           curl -fsS -X POST http://localhost:8080/api/v1/auth/token -d 'username=persist@example.com&password=CiTest1234' | python -c 'import json,sys; assert json.load(sys.stdin)["access_token"]'
+          dump=$(sh deploy/backup.sh)
+          sh deploy/verify-restore.sh "$dump" | tee restore.log
           docker compose ps | tee compose-ps.log
           docker images | tee docker-images.log
       - if: always()
@@ -131,3 +133,8 @@ jobs:
           path: '*.log'
       - if: always()
         run: docker compose down -v
+  render-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f deploy/render/Dockerfile -t booknest-render .

@@ -9,3 +9,6 @@
 
 ## Запуск в Docker
 Скопируйте .env.example в .env, замените секреты, выполните `docker compose up -d --build`. Откройте http://localhost:8080. POSTGRES_USER/POSTGRES_DB — имя пользователя и базы; POSTGRES_PASSWORD и DATABASE_URL — согласованные данные подключения; SECRET_KEY — отдельный случайный ключ JWT; CORS_ORIGINS — разрешённые origins; WEB_BIND/WEB_PORT — адрес и порт публикации; DEMO_* — необязательные учебные аккаунты. Не публикуйте .env. Остановка: docker compose down (без -v для сохранения данных).
+
+## Облачное развёртывание
+Инструкция: [docs/deployment.md](docs/deployment.md). Публичный URL будет добавлен после фактического запуска. Действующие учётные данные передаются проверяющему отдельно, не в открытом Git.
