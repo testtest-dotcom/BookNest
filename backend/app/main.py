@@ -1,0 +1,33 @@
+import logging
+from time import perf_counter
+from collections.abc import Awaitable, Callable
+from fastapi import FastAPI, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+from app.config import API_PREFIX, CORS_ORIGINS
+from app.repositories.memory import Store
+from app.routers import authors, books
+from app.schemas import Health
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="BookNest API", version="1.0.0", description="REST API каталога книг")
+    app.state.store = Store()
+    app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["GET","POST","PATCH","DELETE"], allow_headers=["Content-Type","Authorization"])
+
+    @app.middleware("http")
+    async def log_request(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+        start = perf_counter()
+        response = await call_next(request)
+        logging.getLogger("uvicorn").info("%s %s %s %.2f ms", request.method, request.url.path, response.status_code, (perf_counter()-start)*1000)
+        return response
+
+    @app.get("/health", response_model=Health, status_code=200)
+    def health() -> Health:
+        return Health(status="ok")
+
+    app.include_router(books.router, prefix=API_PREFIX)
+    app.include_router(authors.router, prefix=API_PREFIX)
+    return app
+
+
+app = create_app()

@@ -1,0 +1,24 @@
+@base = http://localhost:8000
+
+GET {{base}}/health
+
+###
+GET {{base}}/api/v1/books?page=1&size=2
+
+###
+POST {{base}}/api/v1/books
+Content-Type: application/json
+
+{"title":"Тестовая книга","author_id":1,"isbn":"9781234567890","genre":"science","year":2020}
+
+###
+PATCH {{base}}/api/v1/books/1
+Content-Type: application/json
+
+{"copies":0}
+
+###
+GET {{base}}/api/v1/books/9999
+
+###
+DELETE {{base}}/api/v1/books/1
