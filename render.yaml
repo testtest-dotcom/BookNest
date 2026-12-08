@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: booknest-web
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: booknest-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEMO_MEMBER_EMAIL
+        value: reviewer-member@example.com
+      - key: DEMO_MEMBER_PASSWORD
+        generateValue: true
+      - key: DEMO_LIBRARIAN_EMAIL
+        value: reviewer-librarian@example.com
+      - key: DEMO_LIBRARIAN_PASSWORD
+        generateValue: true

@@ -109,6 +109,9 @@ jobs:
           dbpass=$(openssl rand -hex 24)
           jwtkey=$(openssl rand -hex 32)
           printf 'POSTGRES_USER=booknest\nPOSTGRES_PASSWORD=%s\nPOSTGRES_DB=booknest\nDATABASE_URL=postgresql+psycopg://booknest:%s@db:5432/booknest\nSECRET_KEY=%s\nCORS_ORIGINS=http://localhost:8080\nWEB_PORT=8080\n' "$dbpass" "$dbpass" "$jwtkey" > .env
+      - name: Seed isolated reviewer account
+        run: |
+          printf 'DEMO_LIBRARIAN_EMAIL=staff-ci@example.com\nDEMO_LIBRARIAN_PASSWORD=CiOnlyStaff1234\n' >> .env
       - run: docker compose up -d --build --wait
       - name: Verify SPA, catalog and persistence
         run: |
@@ -120,14 +123,28 @@ jobs:
           docker compose down
           docker compose up -d --wait
           curl -fsS -X POST http://localhost:8080/api/v1/auth/token -d 'username=persist@example.com&password=CiTest1234' | python -c 'import json,sys; assert json.load(sys.stdin)["access_token"]'
+          dump=$(sh deploy/backup.sh)
+          sh deploy/verify-restore.sh "$dump" | tee restore.log
           docker compose ps | tee compose-ps.log
           docker images | tee docker-images.log
+      - name: Browser scenario on temporary database
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python deploy/browser_check.py
       - if: always()
         run: docker compose logs --no-color > compose.log
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: docker-evidence
-          path: '*.log'
+          path: |
+            *.log
+            browser-evidence/*.png
       - if: always()
         run: docker compose down -v
+  render-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f deploy/render/Dockerfile -t booknest-render .
